@@ -1,0 +1,7 @@
+__pycache__/
+.env
+.env.*
+private/
+raw_data/
+references/fulltext/
+*.key
