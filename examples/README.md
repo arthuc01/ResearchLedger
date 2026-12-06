@@ -1,3 +1,3 @@
 # Worked examples
 
-Future examples will distinguish mass-spectrometry formula evidence, tentative structure assignment and experimentally confirmed mechanism. Use fictional or openly reusable data only. No real experimental validation is claimed in v0.1.
+- [Synthetic mass spectrometry](mass_spectrometry/README.md): mass agreement versus structural identification. All inputs are fictional; no real experimental validation is claimed.

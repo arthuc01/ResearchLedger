@@ -1,7 +1,9 @@
-"""ResearchLedger v0.1: structural validation, not scientific verification."""
+"""ResearchLedger v0.2: structural validation, not scientific verification."""
 import argparse
 import csv
 import datetime
+import hashlib
+import json
 from pathlib import Path
 import re
 import shutil
@@ -45,6 +47,39 @@ def valid_date(value):
         return datetime.date.fromisoformat(value).isoformat() == value
     except (TypeError, ValueError):
         return False
+
+def digest_payload(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
+                                    separators=(",", ":")).encode("utf-8")).hexdigest()
+
+def evidence_digest(row):
+    fields = ("evidence_id", "source_id", "locator", "kind", "summary", "context", "limitations")
+    return digest_payload({"schema": "evidence-v1", "fields": {k: row[k].strip() for k in fields}})
+
+def claim_digest(row, evidence):
+    fields = ("claim_id", "claim", "kind", "limitations")
+    ids = sorted(v.strip() for v in row["evidence_ids"].split(";") if v.strip())
+    return digest_payload({"schema": "claim-v1", "fields": {k: row[k].strip() for k in fields},
+                           "evidence": {eid: evidence_digest(evidence[eid]) for eid in ids}})
+
+def preview_digest(path, rid):
+    """Read-only preview; does not approve anything."""
+    path = Path(path)
+    def read(name, key):
+        with (path / (name + ".csv")).open(encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f, strict=True))
+        if any(None in row or any(v is None for v in row.values()) for row in rows):
+            raise ValueError("Malformed CSV")
+        result = {row[key].strip(): row for row in rows}
+        if len(result) != len(rows):
+            raise ValueError("Duplicate IDs")
+        return result
+    evidence = read("evidence", "evidence_id")
+    if rid.startswith("E"):
+        return evidence_digest(evidence[rid])
+    if rid.startswith("C"):
+        return claim_digest(read("claims", "claim_id")[rid], evidence)
+    raise ValueError("Expected an evidence or claim ID")
 
 def validate(path, release=False):
     path = Path(path)
@@ -98,6 +133,8 @@ def validate(path, release=False):
             errors.append(f"{rid}: invalid evidence status")
         if row["status"] == "verified" and (not row["verified_by"] or not valid_date(row["verified_date"])):
             errors.append(f"{rid}: verification requires human name and ISO date")
+        if row["status"] == "verified" and row["verified_digest"] != evidence_digest(row):
+            errors.append(f"{rid}: stale or missing evidence verification digest")
     for rid, row in tables["claims"].items():
         if not row["claim"] or row["kind"] not in {"observation", "interpretation", "hypothesis", "limitation"}:
             errors.append(f"{rid}: missing claim or invalid kind")
@@ -111,6 +148,9 @@ def validate(path, release=False):
             for eid in ids:
                 if eid in tables["evidence"] and tables["evidence"][eid]["status"] != "verified":
                     errors.append(f"{rid}: unverified evidence {eid}")
+            if all(eid in tables["evidence"] for eid in ids):
+                if row["approved_digest"] != claim_digest(row, tables["evidence"]):
+                    errors.append(f"{rid}: stale or missing claim approval digest")
     for name, field, target in (("contradictions", "evidence_ids", "evidence"), ("review_log", "claim_ids", "claims")):
         for rid, row in tables[name].items():
             refs(row, field, target, rid, required=(name == "contradictions"))
@@ -152,7 +192,17 @@ def main():
     check = sub.add_parser("validate")
     check.add_argument("path")
     check.add_argument("--release", action="store_true")
+    preview = sub.add_parser("digest", help="Read-only preview; does not approve anything")
+    preview.add_argument("path")
+    preview.add_argument("id")
     args = parser.parse_args()
+    if args.action == "digest":
+        try:
+            print(preview_digest(args.path, args.id))
+            return 0
+        except (OSError, ValueError, KeyError, csv.Error) as exc:
+            print(f"Digest preview failed: {exc}", file=sys.stderr)
+            return 1
     if args.action == "init":
         try:
             init_project(args.path, args.mode)

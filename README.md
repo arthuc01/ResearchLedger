@@ -2,7 +2,7 @@
 
 An auditable framework for AI-assisted scientific research.
 
-**Version 0.1.0 — experimental foundation.** ResearchLedger is a local-first, model-independent collection of research templates and integrity checks. It makes the path from source or observation to scientific claim explicit. A passing validator checks bookkeeping, not truth.
+**Version 0.2.0 — experimental foundation.** ResearchLedger is a local-first, model-independent collection of research templates and integrity checks. It makes the path from source or observation to scientific claim explicit. A passing validator checks bookkeeping, not truth.
 
 ## Quick start
 
@@ -30,10 +30,24 @@ Choose `literature`, `computational`, or `experimental` for the project mode. In
 
 See [data dictionary](docs/DATA_DICTIONARY.md), [scientific workflow](docs/WORKFLOW.md), [roadmap](ROADMAP.md), and [education project proposal](education/RESEARCH_PROPOSAL.md).
 
+## Human approval and change detection
+
+After independently inspecting an evidence row, the human reviewer runs:
+
+```sh
+python researchledger.py digest my-project E001
+```
+
+Copy the printed digest into `verified_digest`, enter your own name and date, and set status to verified. Repeat for a claim using its C identifier and `approved_digest`, only after reviewing the linked evidence and claim wording. The command never writes approvals. Editing evidence content invalidates its previous verification and all dependent claim digests; editing a claim invalidates its approval. Re-review and explicitly record the new approval. Agents must not perform this step on behalf of humans. Digests detect ordinary changes, not deliberate forgery, and do not hash the original source file.
+
+Existing v0.1 projects: append the new digest columns to the two CSV headers and add empty cells to each row; reset verified/approved records to pending and re-review. Back up before migration. New projects already have the columns.
+
+Try the [synthetic mass spectrometry example](examples/mass_spectrometry/README.md).
+
 ## Limitations and responsible use
 
 Never upload confidential, identifiable, unpublished or licensed material to an AI system or public repository without authorisation. Keep sensitive data locally in approved storage; store non-sensitive identifiers and provenance in the ledger. Git is not a secure deletion mechanism. Check institutional assessment and journal policies before using AI. Human authors retain accountability. Do not infer correctness from a clean validation report or from agreement between models.
 
 Inspired by Green et al., *Scalp–ear–nipple syndrome: a clinical and pathogenetic review using novel artificial intelligence methodology*, British Journal of Dermatology (2026), [article](https://academic.oup.com/bjd/article/195/6/910/8846247), and wider reproducible research practices. This independent project is not affiliated with the authors or journal.
 
-Licence: pending maintainer selection; public visibility alone does not grant reuse rights.
+Licence: [MIT](LICENSE) for original software, documentation and templates. Third-party papers, data and other material retain their own rights.

@@ -11,3 +11,5 @@
 - Record agent identity/model if known, session/prompt reference, tools, decisions, edits, failures and actual effort if measured in audit_log.md. Unknown is unknown.
 - Run the validator and log results. A passing test is not scientific proof. Ask for independent critical review in a fresh context; report all unresolved findings.
 - Update STATE.md with completed work, blockers and next action. Do not publish, submit, or share research externally without approval.
+
+- Human reviewers must personally record verification/approval digests using the read-only digest command. Never fill or refresh these values for a human. Digests are not signatures and do not replace checking the original source. A stale digest blocks validation; do not bypass the gate.
