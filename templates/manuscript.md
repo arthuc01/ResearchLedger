@@ -2,4 +2,4 @@
 
 [EVIDENCE NEEDED]
 
-Use [CLAIM:C001] after each supported substantive statement. Do not replace missing evidence with invented citations or prose.
+Replace this placeholder with evidence-linked prose following the claim-token syntax in AGENTS.md. Do not replace missing evidence with invented citations or prose.
